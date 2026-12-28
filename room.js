@@ -36,11 +36,17 @@ function show(id) {
   for (const part of ['room', 'loading', 'missing', 'failed']) $(part).hidden = part !== id;
 }
 
+function dateText(iso, options) {
+  return new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul', ...options,
+  }).format(new Date(iso));
+}
+
 function statusText(room) {
   if (!room.is_open) return room.voter_count ? `Oylama kapandı. ${room.voter_count} kişi oy verdi.` : 'Oylama kapandı.';
-  const until = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }).format(new Date(room.expires_at));
+  const until = room.meet_at ? 'buluşma saatine' : `${dateText(room.expires_at)} gününe`;
   const voted = room.voter_count ? `${room.voter_count} kişi oy verdi. ` : '';
-  return `${voted}Sana uyanları işaretle, birden fazla seçebilirsin. Oylama ${until} gününe kadar açık.`;
+  return `${voted}Sana uyanları işaretle, birden fazla seçebilirsin. Oylama ${until} kadar açık.`;
 }
 
 function el(tag, text, className) {
@@ -52,6 +58,8 @@ function el(tag, text, className) {
 
 function render(room) {
   $('status').textContent = statusText(room);
+  $('when').hidden = !room.meet_at;
+  if (room.meet_at) $('when').textContent = `Buluşma: ${dateText(room.meet_at, { hour: '2-digit', minute: '2-digit' })}`;
   $('votes').replaceChildren(...room.venues.map((venue) => {
     const label = el('label', '', 'choice');
     let photo = el('div', '', 'blank');

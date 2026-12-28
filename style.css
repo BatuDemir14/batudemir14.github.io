@@ -25,3 +25,4 @@ button.open:disabled{opacity:.6;cursor:default}
 .choice .count{color:var(--accent);font-weight:700}
 .choice input{width:1.5rem;height:1.5rem;margin:0;accent-color:var(--accent)}
 .note a{color:var(--accent)}
+.when{margin:0 0 .5rem;color:var(--text);font-weight:700}
