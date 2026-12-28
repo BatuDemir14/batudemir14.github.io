@@ -42,10 +42,17 @@ function dateText(iso, options) {
   }).format(new Date(iso));
 }
 
+// Kişi sayısı dolduysa yalnız daha önce oy vermiş kişi oyunu değiştirebilir.
+function isFull(room) {
+  return room.voter_count >= room.voter_limit && !room.venues.some((venue) => venue.is_mine);
+}
+
 function statusText(room) {
   if (!room.is_open) return room.voter_count ? `Oylama kapandı. ${room.voter_count} kişi oy verdi.` : 'Oylama kapandı.';
   const until = room.meet_at ? 'buluşma saatine' : `${dateText(room.expires_at)} gününe`;
-  const voted = room.voter_count ? `${room.voter_count} kişi oy verdi. ` : '';
+  const limited = room.voter_limit < 50;
+  if (isFull(room)) return `${room.voter_limit} kişinin hepsi oy verdi, bu oylama doldu.`;
+  const voted = room.voter_count ? `${limited ? `${room.voter_limit} kişiden ` : ''}${room.voter_count} kişi oy verdi. ` : '';
   return `${voted}Sana uyanları işaretle, birden fazla seçebilirsin. Oylama ${until} kadar açık.`;
 }
 
@@ -57,6 +64,7 @@ function el(tag, text, className) {
 }
 
 function render(room) {
+  const open = room.is_open && !isFull(room);
   $('status').textContent = statusText(room);
   $('when').hidden = !room.meet_at;
   if (room.meet_at) $('when').textContent = `Buluşma: ${dateText(room.meet_at, { hour: '2-digit', minute: '2-digit' })}`;
@@ -78,12 +86,24 @@ function render(room) {
     input.name = 'venue';
     input.value = venue.venue_id;
     input.checked = venue.is_mine;
-    input.disabled = !room.is_open;
+    input.disabled = !open;
     label.append(photo, info, input);
     return label;
   }));
-  $('send').hidden = !room.is_open;
+  $('send').hidden = !open;
+  $('about').hidden = !open;
+  const mine = (room.voters ?? []).find((voter) => voter.is_mine);
+  $('name').value = mine?.name ?? '';
+  $('comment').value = mine?.comment ?? '';
+  $('notes').hidden = !room.voters?.length;
+  $('notelist').replaceChildren(...(room.voters ?? []).map((voter) => {
+    const item = el('li');
+    item.append(el('b', `${voter.name ?? 'İsimsiz'}${voter.is_mine ? ' (sen)' : ''}`));
+    if (voter.comment) item.append(el('span', voter.comment));
+    return item;
+  }));
   if (room.venues.some((venue) => venue.is_mine)) $('send').textContent = 'Oyumu değiştir';
+  $('votes').dataset.voted = mine || room.venues.some((venue) => venue.is_mine) ? '1' : '';
   $('app').href = `meetspot://room/${room.room_id}`;
   show('room');
 }
@@ -114,20 +134,21 @@ async function load() {
 $('votes').addEventListener('submit', async (event) => {
   event.preventDefault();
   const venueIds = new FormData(event.target).getAll('venue');
+  if (!venueIds.length && !$('votes').dataset.voted) return say('Önce en az bir mekan işaretle.');
   $('send').disabled = true;
   try {
     const res = await fetch(`${host}/room-share`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ room_id: roomId, voter_key: voter, venue_ids: venueIds }),
+      body: JSON.stringify({ room_id: roomId, voter_key: voter, venue_ids: venueIds, name: $('name').value, comment: $('comment').value }),
     });
     if (res.ok) {
       render(await res.json());
       say(venueIds.length ? 'Oyun kaydedildi. Fikrin değişirse yeniden seçebilirsin.' : 'Oyun geri çekildi.');
-    } else if (res.status === 410) {
+    } else if (res.status === 410 || res.status === 409) {
       await load();
     } else {
-      say(res.status === 409 ? 'Bu oylama en fazla 50 kişilik ve doldu.' : 'Oyun gönderilemedi. Yeniden dene.');
+      say('Oyun gönderilemedi. Yeniden dene.');
     }
   } catch {
     say('Oyun gönderilemedi. İnternet bağlantını kontrol edip yeniden dene.');

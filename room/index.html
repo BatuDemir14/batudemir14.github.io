@@ -24,8 +24,15 @@
 <p id="when" class="when" hidden></p>
 <p id="status" aria-live="polite"></p>
 <form id="votes"></form>
+<fieldset id="about" form="votes">
+<legend>İstersen adını ve notunu ekle</legend>
+<input id="name" name="name" form="votes" maxlength="40" autocomplete="given-name" placeholder="Adın" aria-label="Adın">
+<textarea id="comment" name="comment" form="votes" maxlength="200" rows="2" placeholder="Notun, örneğin 8'den sonra gelebilirim" aria-label="Notun"></textarea>
+<p class="note">Bağlantıyı açan herkes görür. Oylama kapandıktan sonra 30 gün içinde silinir.</p>
+</fieldset>
 <button id="send" class="open" type="submit" form="votes">Oyumu gönder</button>
 <p id="result" class="note" role="status" hidden></p>
+<section id="notes" hidden><h2>Kim ne dedi?</h2><ul id="notelist"></ul></section>
 <p class="note"><a id="app">MeetSpot yüklüyse oylamayı uygulamada aç</a></p>
 </div>
 <p id="loading">Oylama açılıyor</p>
