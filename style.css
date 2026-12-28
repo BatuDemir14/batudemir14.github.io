@@ -9,4 +9,6 @@ p{margin:0 0 1.75rem;color:var(--soft)}
 .open{display:block;padding:1rem;border-radius:14px;background:var(--accent);color:var(--on);font-weight:700;text-align:center;text-decoration:none}
 .open:focus-visible{outline:3px solid var(--text);outline-offset:3px}
 .note{margin:1.75rem 0 0;padding-top:1.25rem;border-top:1px solid var(--line);font-size:.9375rem}
-[hidden]{display:none}
+#photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;margin:0 0 1.5rem}
+.address{margin:-.25rem 0 1rem;color:var(--text)}
+[hidden]{display:none!important}
