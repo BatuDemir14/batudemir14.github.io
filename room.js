@@ -17,12 +17,14 @@ function newKey() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
+// Her oylamanın anahtarı ayrıdır; biri öğrenilse de başka oylamada kullanılamaz.
 function voterKey() {
+  const name = `voter-${roomId}`;
   try {
-    const saved = localStorage.getItem('voter');
+    const saved = localStorage.getItem(name);
     if (saved && UUID.test(saved)) return saved;
     const key = newKey();
-    localStorage.setItem('voter', key);
+    localStorage.setItem(name, key);
     return key;
   } catch {
     return newKey();
@@ -88,7 +90,7 @@ async function load() {
   let failed = false;
   for (const candidate of HOSTS) {
     try {
-      const res = await fetch(`${candidate}/room-share?id=${roomId}&voter=${voter}`);
+      const res = await fetch(`${candidate}/room-share?id=${roomId}`, { headers: { 'X-Voter-Key': voter } });
       if (res.ok) {
         host = candidate;
         return render(await res.json());
